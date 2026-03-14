@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShopCloud — AWS Demo Store</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #1e1e24;
+    --surface:   #26262e;
+    --surface2:  #2e2e38;
+    --surface3:  #35353f;
+    --border:    rgba(255,255,255,0.07);
+    --border2:   rgba(255,255,255,0.12);
+    --text:      #f0efe9;
+    --text2:     #a8a7a0;
+    --text3:     #6e6d68;
+    --accent:    #7c9885;
+    --accent-bg: rgba(124,152,133,0.12);
+    --red:       #c97b6e;
+    --red-bg:    rgba(201,123,110,0.1);
+    --amber:     #c9a96e;
+    --amber-bg:  rgba(201,169,110,0.1);
+    --radius:    10px;
+    --radius-lg: 16px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    font-weight: 400;
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── NAV ───────────────────────────────────────────── */
+  nav {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 32px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(30,30,36,0.9);
+    backdrop-filter: blur(16px);
+  }
+
+  .logo {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-size: 1.15rem;
+    color: var(--text);
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo-dot {
+    width: 7px; height: 7px;
+    background: var(--accent);
+    border-radius: 50%;
+    margin-bottom: 1px;
+  }
+
+  .nav-tabs {
+    display: flex;
+    gap: 2px;
+  }
+  .nav-tab {
+    padding: 6px 14px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    color: var(--text2);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 400;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .nav-tab:hover { background: var(--surface2); color: var(--text); }
+  .nav-tab.active { background: var(--surface2); color: var(--text); font-weight: 500; }
+
+  /* ── BANNER ────────────────────────────────────────── */
+  #instance-banner {
+    border-bottom: 1px solid var(--border);
+    padding: 10px 32px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    background: var(--surface);
+    font-size: 0.78rem;
+    color: var(--text3);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 3px 9px;
+    white-space: nowrap;
+  }
+  .chip-label { color: var(--text3); font-size: 0.7rem; }
+  .chip-val { color: var(--text); font-size: 0.78rem; font-weight: 500; letter-spacing: 0.01em; }
+
+  .live-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+    animation: blink 2.5s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .cpu-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-left: 4px;
+  }
+  .cpu-track {
+    width: 80px; height: 4px;
+    background: var(--surface3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .cpu-bar {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--accent);
+    transition: width 0.6s ease, background 0.3s;
+  }
+  .cpu-bar.hot { background: var(--red); }
+
+  .banner-sep { color: var(--border2); margin: 0 2px; }
+
+  /* ── MAIN ──────────────────────────────────────────── */
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 36px 32px;
+  }
+
+  .page { display: none; animation: rise 0.25s ease; }
+  .page.active { display: block; }
+  @keyframes rise { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  /* ── TYPOGRAPHY ────────────────────────────────────── */
+  .page-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: 1.9rem;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin-bottom: 24px;
+  }
+  .page-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  /* ── PRODUCTS ──────────────────────────────────────── */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .cat-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    padding: 5px 13px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text2);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .pill:hover { border-color: var(--accent); color: var(--accent); }
+  .pill.active { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+
+  .products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+
+  .product-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.2s, background 0.2s;
+    display: flex;
+    flex-direction: column;
+  }
+  .product-card:hover {
+    border-color: var(--border2);
+    background: var(--surface2);
+    transform: translateY(-2px);
+  }
+
+  .product-emoji {
+    font-size: 2rem;
+    margin-bottom: 14px;
+    display: block;
+  }
+  .product-name {
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: var(--text);
+    margin-bottom: 3px;
+    line-height: 1.3;
+  }
+  .product-cat {
+    font-size: 0.75rem;
+    color: var(--text3);
+    margin-bottom: 16px;
+  }
+  .product-footer {
+    margin-top: auto;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .product-price {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-size: 1.15rem;
+    color: var(--text);
+  }
+  .product-stock {
+    font-size: 0.7rem;
+    color: var(--text3);
+  }
+  .buy-btn {
+    width: 100%;
+    margin-top: 14px;
+    padding: 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text2);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .buy-btn:hover {
+    background: var(--accent-bg);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* ── TABLE ─────────────────────────────────────────── */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--text3);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  tbody td {
+    padding: 13px 16px;
+    font-size: 0.85rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--surface2); }
+
+  .mono { font-family: 'Outfit', monospace; font-size: 0.75rem; color: var(--text3); }
+  .served-chip {
+    display: inline-flex;
+    align-items: center;
+    background: var(--accent-bg);
+    color: var(--accent);
+    border-radius: 5px;
+    padding: 2px 7px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+  .price-val { color: var(--text); font-weight: 500; }
+
+  .empty {
+    text-align: center;
+    padding: 56px 24px;
+    color: var(--text3);
+  }
+  .empty-icon { font-size: 2rem; margin-bottom: 10px; opacity: 0.5; }
+  .empty p { font-size: 0.85rem; }
+
+  /* ── METRICS ───────────────────────────────────────── */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+  }
+  .metric-label {
+    font-size: 0.7rem;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 6px;
+  }
+  .metric-val {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: 1.4rem;
+    color: var(--text);
+    line-height: 1;
+  }
+  .metric-val.green { color: var(--accent); }
+  .metric-val.red   { color: var(--red); }
+  .metric-val.amber { color: var(--amber); }
+  .metric-val.small { font-size: 0.9rem; font-family: 'Outfit', sans-serif; font-weight: 400; padding-top: 4px; }
+
+  /* ── STRESS PANEL ──────────────────────────────────── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .panel-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-size: 1.05rem;
+    margin-bottom: 6px;
+  }
+  .panel-desc {
+    font-size: 0.84rem;
+    color: var(--text2);
+    line-height: 1.65;
+    margin-bottom: 20px;
+    max-width: 560px;
+  }
+  .stress-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .stress-row label { font-size: 0.8rem; color: var(--text3); }
+  input[type=range] {
+    width: 120px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .dur-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text2);
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 6px;
+    min-width: 44px;
+    text-align: center;
+  }
+
+  .btn {
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: none;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.84rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-danger {
+    background: var(--red-bg);
+    color: var(--red);
+    border: 1px solid rgba(201,123,110,0.25);
+  }
+  .btn-danger:hover { background: rgba(201,123,110,0.18); }
+  .btn-danger:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text2);
+    border: 1px solid var(--border2);
+  }
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+
+  .stress-active {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--red-bg);
+    border: 1px solid rgba(201,123,110,0.25);
+    color: var(--red);
+    border-radius: 20px;
+    padding: 4px 11px;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  .stress-active-dot {
+    width: 6px; height: 6px;
+    background: var(--red);
+    border-radius: 50%;
+    animation: blink 1s infinite;
+  }
+
+  /* ── ARCH PAGE ─────────────────────────────────────── */
+  .arch-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .arch-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+  }
+  .arch-icon { font-size: 1.4rem; margin-bottom: 10px; display: block; }
+  .arch-card h3 {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-size: 0.95rem;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+  .arch-card p { font-size: 0.82rem; color: var(--text2); line-height: 1.65; }
+
+  .steps-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .step-row {
+    display: flex;
+    gap: 16px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    align-items: flex-start;
+  }
+  .step-row:last-child { border-bottom: none; }
+  .step-num {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--surface3);
+    border: 1px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem; font-weight: 600; color: var(--text2);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .step-content { font-size: 0.84rem; color: var(--text2); line-height: 1.6; }
+  .step-content strong { color: var(--text); font-weight: 500; }
+
+  .code-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+  }
+  .code-panel-title {
+    font-size: 0.72rem;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 14px;
+  }
+  .endpoint-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.82rem;
+  }
+  .endpoint-row:last-child { border-bottom: none; }
+  .method {
+    font-size: 0.7rem; font-weight: 600;
+    padding: 2px 7px; border-radius: 4px;
+    min-width: 42px; text-align: center;
+  }
+  .method.get  { background: var(--accent-bg); color: var(--accent); }
+  .method.post { background: var(--amber-bg); color: var(--amber); }
+  .ep-path { color: var(--text); font-family: monospace; font-size: 0.8rem; }
+  .ep-desc { color: var(--text3); margin-left: auto; font-size: 0.78rem; }
+
+  /* ── MODAL ─────────────────────────────────────────── */
+  .modal-bg {
+    display: none;
+    position: fixed; inset: 0; z-index: 300;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(6px);
+    align-items: center; justify-content: center;
+  }
+  .modal-bg.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 18px;
+    padding: 28px;
+    width: 340px;
+    animation: rise 0.2s ease;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.4);
+  }
+  .modal-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .modal-emoji-wrap {
+    width: 52px; height: 52px;
+    background: var(--surface2);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem;
+    flex-shrink: 0;
+  }
+  .modal-info h3 {
+    font-weight: 500;
+    font-size: 0.95rem;
+    margin-bottom: 3px;
+    color: var(--text);
+  }
+  .modal-price-tag {
+    font-family: 'Fraunces', serif;
+    font-size: 1.05rem;
+    color: var(--accent);
+  }
+
+  .form-field { margin-bottom: 14px; }
+  .form-field label {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text3);
+    margin-bottom: 5px;
+    letter-spacing: 0.03em;
+  }
+  .form-field input {
+    width: 100%;
+    padding: 9px 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.88rem;
+    transition: border-color 0.15s;
+    outline: none;
+  }
+  .form-field input:focus { border-color: var(--accent); }
+
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .modal-actions .btn { flex: 1; padding: 10px; text-align: center; }
+
+  /* ── TOAST ─────────────────────────────────────────── */
+  #toast {
+    position: fixed;
+    bottom: 28px; right: 28px;
+    z-index: 500;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    padding: 14px 18px;
+    max-width: 300px;
+    transform: translateY(12px);
+    opacity: 0;
+    transition: all 0.25s ease;
+    pointer-events: none;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.35);
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { border-color: rgba(124,152,133,0.4); }
+  #toast.error   { border-color: rgba(201,123,110,0.4); }
+  .toast-title { font-size: 0.85rem; font-weight: 500; margin-bottom: 3px; }
+  .toast-msg   { font-size: 0.78rem; color: var(--text2); }
+
+  /* ── UTILS ─────────────────────────────────────────── */
+  .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .mb16 { margin-bottom: 16px; }
+  .mb24 { margin-bottom: 24px; }
+
+  @media (max-width: 640px) {
+    nav { padding: 0 16px; }
+    main { padding: 24px 16px; }
+    #instance-banner { padding: 8px 16px; }
+    .page-title { font-size: 1.5rem; }
+    .products-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    ShopCloud
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('products',this)">Products</button>
+    <button class="nav-tab" onclick="showPage('orders',this)">Orders</button>
+    <button class="nav-tab" onclick="showPage('instance',this)">Instance</button>
+    <button class="nav-tab" onclick="showPage('architecture',this)">Guide</button>
+  </div>
+</nav>
+
+<!-- BANNER -->
+<div id="instance-banner">
+  <div class="live-dot"></div>
+  <div class="chip"><span class="chip-label">Instance</span><span class="chip-val" id="b-instance">—</span></div>
+  <div class="chip"><span class="chip-label">AZ</span><span class="chip-val" id="b-az">—</span></div>
+  <div class="chip"><span class="chip-label">IP</span><span class="chip-val" id="b-ip">—</span></div>
+  <div class="cpu-wrap">
+    <span class="chip-label">CPU</span>
+    <div class="cpu-track"><div class="cpu-bar" id="cpu-bar" style="width:0%"></div></div>
+    <span class="chip-label" id="cpu-pct" style="min-width:30px">0%</span>
+  </div>
+  <span class="banner-sep">·</span>
+  <span class="chip-label"><span id="b-reqs">0</span> requests served</span>
+</div>
+
+<main>
+
+  <!-- PRODUCTS -->
+  <div id="page-products" class="page active">
+    <div class="toolbar mb24">
+      <h1 class="page-title" style="margin-bottom:0">Product <em>catalog</em></h1>
+      <div class="cat-pills">
+        <button class="pill active" onclick="filterCat('',this)">All</button>
+        <button class="pill" onclick="filterCat('Electronics',this)">Electronics</button>
+        <button class="pill" onclick="filterCat('Furniture',this)">Furniture</button>
+        <button class="pill" onclick="filterCat('Kitchen',this)">Kitchen</button>
+        <button class="pill" onclick="filterCat('Fitness',this)">Fitness</button>
+        <button class="pill" onclick="filterCat('Travel',this)">Travel</button>
+      </div>
+    </div>
+    <div class="products-grid" id="products-grid"></div>
+  </div>
+
+  <!-- ORDERS -->
+  <div id="page-orders" class="page">
+    <div class="flex-between mb24">
+      <h1 class="page-title" style="margin-bottom:0">Recent <em>orders</em></h1>
+      <button class="btn btn-ghost" onclick="loadOrders()">↻ Refresh</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Product</th>
+            <th>Customer</th>
+            <th>Qty</th>
+            <th>Total</th>
+            <th>Served by</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody id="orders-body">
+          <tr><td colspan="7"><div class="empty"><div class="empty-icon">📭</div><p>No orders yet</p></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- INSTANCE -->
+  <div id="page-instance" class="page">
+    <div class="flex-between mb24">
+      <h1 class="page-title" style="margin-bottom:0">Instance <em>monitor</em></h1>
+      <button class="btn btn-ghost" onclick="loadInstance()">↻ Refresh</button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">CPU Stress Test</div>
+      <p class="panel-desc">Spike this instance's CPU to trigger your Auto Scaling policy. If CloudWatch is set to scale out at CPU&nbsp;&gt;&nbsp;60%, a new EC2 instance will launch automatically. Watch the AWS Console!</p>
+      <div class="stress-row">
+        <label>Duration</label>
+        <input type="range" id="stress-range" min="10" max="120" value="30"
+          oninput="document.getElementById('stress-dur').textContent=this.value+'s'">
+        <span class="dur-badge" id="stress-dur">30s</span>
+        <button class="btn btn-danger" id="stress-btn" onclick="triggerStress()">Run stress test</button>
+        <span id="stress-status"></span>
+      </div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric"><div class="metric-label">Instance ID</div><div class="metric-val small" id="m-id">—</div></div>
+      <div class="metric"><div class="metric-label">Availability Zone</div><div class="metric-val small" id="m-az">—</div></div>
+      <div class="metric"><div class="metric-label">Public IP</div><div class="metric-val small" id="m-ip">—</div></div>
+      <div class="metric"><div class="metric-label">Hostname</div><div class="metric-val small" id="m-host">—</div></div>
+      <div class="metric"><div class="metric-label">CPU Usage</div><div class="metric-val green" id="m-cpu">—</div></div>
+      <div class="metric"><div class="metric-label">CPU Cores</div><div class="metric-val" id="m-cores">—</div></div>
+      <div class="metric"><div class="metric-label">Memory Total</div><div class="metric-val" id="m-mem">—</div></div>
+      <div class="metric"><div class="metric-label">Memory Free</div><div class="metric-val green" id="m-memfree">—</div></div>
+      <div class="metric"><div class="metric-label">Uptime</div><div class="metric-val small" id="m-uptime">—</div></div>
+      <div class="metric"><div class="metric-label">Total Requests</div><div class="metric-val" id="m-reqs2">—</div></div>
+      <div class="metric"><div class="metric-label">Node.js</div><div class="metric-val small" id="m-node">—</div></div>
+      <div class="metric"><div class="metric-label">Platform</div><div class="metric-val small" id="m-platform">—</div></div>
+    </div>
+  </div>
+
+  <!-- GUIDE -->
+  <div id="page-architecture" class="page">
+    <h1 class="page-title mb24">AWS <em>setup guide</em></h1>
+
+    <div class="arch-grid">
+      <div class="arch-card"><span class="arch-icon">⚖️</span><h3>Application Load Balancer</h3><p>Routes HTTP traffic across EC2 instances. Uses <code>/health</code> to detect and remove unhealthy instances automatically.</p></div>
+      <div class="arch-card"><span class="arch-icon">📈</span><h3>Auto Scaling Group</h3><p>Launches or terminates instances based on CloudWatch metrics. Set scale-out at CPU&nbsp;&gt;&nbsp;60%, scale-in at CPU&nbsp;&lt;&nbsp;30%.</p></div>
+      <div class="arch-card"><span class="arch-icon">🚀</span><h3>Launch Template</h3><p>Defines AMI, instance type (t2.micro), security groups, and the User Data script that installs and starts this app.</p></div>
+      <div class="arch-card"><span class="arch-icon">👁️</span><h3>CloudWatch Alarms</h3><p>Monitors CPUUtilization per instance. Triggers scaling policies when thresholds are breached for 2+ consecutive periods.</p></div>
+      <div class="arch-card"><span class="arch-icon">🎯</span><h3>Target Group</h3><p>The ALB's list of registered EC2s. Health checks hit <code>/health</code> every 30s on port 3000. Healthy = 200 OK.</p></div>
+      <div class="arch-card"><span class="arch-icon">🔒</span><h3>Security Groups</h3><p>ALB SG: Allow port 80 from 0.0.0.0/0. EC2 SG: Allow port 3000 from the ALB's security group only.</p></div>
+    </div>
+
+    <div class="steps-panel mb24">
+      <div class="step-row"><div class="step-num">1</div><div class="step-content"><strong>Create Launch Template</strong> — Amazon Linux 2 AMI, t2.micro. Paste <code>install.sh</code> into User Data (prefix with <code>#!/bin/bash</code>).</div></div>
+      <div class="step-row"><div class="step-num">2</div><div class="step-content"><strong>Create Target Group</strong> — Protocol HTTP, Port 3000. Health check path: <code>/health</code>. Healthy threshold: 2. Interval: 30s.</div></div>
+      <div class="step-row"><div class="step-num">3</div><div class="step-content"><strong>Create Application Load Balancer</strong> — Internet-facing, HTTP listener on port 80, forward to your Target Group. Select at least 2 AZs.</div></div>
+      <div class="step-row"><div class="step-num">4</div><div class="step-content"><strong>Create Auto Scaling Group</strong> — Use your Launch Template. Min: 1, Desired: 2, Max: 4. Attach to the Target Group.</div></div>
+      <div class="step-row"><div class="step-num">5</div><div class="step-content"><strong>Add Scaling Policies</strong> — Target tracking: Average CPU = 50%. Or step scaling: +1 when CPU &gt; 60%, −1 when CPU &lt; 30%.</div></div>
+      <div class="step-row"><div class="step-num">6</div><div class="step-content"><strong>Test load balancing</strong> — Open the ALB DNS. Refresh multiple times and watch the Instance ID in the banner change.</div></div>
+      <div class="step-row"><div class="step-num">7</div><div class="step-content"><strong>Test auto scaling</strong> — Instance tab → "Run stress test" for 60s → Watch a new EC2 spin up in the AWS Console.</div></div>
+    </div>
+
+    <div class="code-panel">
+      <div class="code-panel-title">API Reference</div>
+      <div class="endpoint-row"><span class="method get">GET</span><span class="ep-path">/health</span><span class="ep-desc">ALB health check</span></div>
+      <div class="endpoint-row"><span class="method get">GET</span><span class="ep-path">/api/instance-info</span><span class="ep-desc">Which instance is serving you</span></div>
+      <div class="endpoint-row"><span class="method get">GET</span><span class="ep-path">/api/products</span><span class="ep-desc">Product catalog</span></div>
+      <div class="endpoint-row"><span class="method post">POST</span><span class="ep-path">/api/orders</span><span class="ep-desc">Place an order</span></div>
+      <div class="endpoint-row"><span class="method get">GET</span><span class="ep-path">/api/orders</span><span class="ep-desc">Recent orders</span></div>
+      <div class="endpoint-row"><span class="method post">POST</span><span class="ep-path">/api/stress</span><span class="ep-desc">Spike CPU → trigger scaling</span></div>
+    </div>
+  </div>
+
+</main>
+
+<!-- MODAL -->
+<div class="modal-bg" id="order-modal">
+  <div class="modal">
+    <div class="modal-top">
+      <div class="modal-emoji-wrap" id="modal-emoji">🎧</div>
+      <div class="modal-info">
+        <h3 id="modal-name">Product</h3>
+        <div class="modal-price-tag" id="modal-price">$0.00</div>
+      </div>
+    </div>
+    <div class="form-field">
+      <label>Your name</label>
+      <input type="text" id="order-customer" placeholder="e.g. Jane Doe">
+    </div>
+    <div class="form-field">
+      <label>Quantity</label>
+      <input type="number" id="order-qty" value="1" min="1" max="10">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="placeOrder()">Place order</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast">
+  <div class="toast-title" id="toast-title"></div>
+  <div class="toast-msg"   id="toast-msg"></div>
+</div>
+
+<script>
+let allProducts = [];
+let selectedProduct = null;
+
+// ── Pages ──────────────────────────────────────────────────────
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'orders')  loadOrders();
+  if (name === 'instance') loadInstance();
+}
+
+// ── Banner auto-refresh ────────────────────────────────────────
+async function refreshBanner() {
+  try {
+    const d = await (await fetch('/api/instance-info')).json();
+    document.getElementById('b-instance').textContent = d.instanceId.length > 19 ? d.instanceId.slice(0,19)+'…' : d.instanceId;
+    document.getElementById('b-az').textContent = d.availabilityZone;
+    document.getElementById('b-ip').textContent = d.publicIP;
+    document.getElementById('b-reqs').textContent = d.requestCount;
+    const bar = document.getElementById('cpu-bar');
+    bar.style.width = d.cpuUsage + '%';
+    bar.className = 'cpu-bar' + (d.cpuUsage > 70 ? ' hot' : '');
+    document.getElementById('cpu-pct').textContent = d.cpuUsage + '%';
+  } catch {}
+}
+setInterval(refreshBanner, 5000);
+refreshBanner();
+
+// ── Instance detail ────────────────────────────────────────────
+async function loadInstance() {
+  try {
+    const d = await (await fetch('/api/instance-info')).json();
+    document.getElementById('m-id').textContent = d.instanceId;
+    document.getElementById('m-az').textContent = d.availabilityZone;
+    document.getElementById('m-ip').textContent = d.publicIP;
+    document.getElementById('m-host').textContent = d.hostname;
+    const cpuEl = document.getElementById('m-cpu');
+    cpuEl.textContent = d.cpuUsage + '%';
+    cpuEl.className = 'metric-val ' + (d.cpuUsage > 70 ? 'red' : d.cpuUsage > 40 ? 'amber' : 'green');
+    document.getElementById('m-cores').textContent = d.cpuCores;
+    document.getElementById('m-mem').textContent = d.memoryTotal + ' MB';
+    document.getElementById('m-memfree').textContent = d.memoryFree + ' MB';
+    document.getElementById('m-uptime').textContent = fmt(d.uptimeSeconds);
+    document.getElementById('m-reqs2').textContent = d.requestCount;
+    document.getElementById('m-node').textContent = d.nodeVersion;
+    document.getElementById('m-platform').textContent = d.platform;
+  } catch { toast('Error', 'Could not load instance info', 'error'); }
+}
+
+function fmt(s) {
+  if (s < 60) return s + 's';
+  if (s < 3600) return Math.floor(s/60) + 'm ' + (s%60) + 's';
+  return Math.floor(s/3600) + 'h ' + Math.floor((s%3600)/60) + 'm';
+}
+
+// ── Products ───────────────────────────────────────────────────
+async function loadProducts() {
+  const res = await fetch('/api/products');
+  allProducts = await res.json();
+  renderProducts(allProducts);
+}
+
+function renderProducts(list) {
+  document.getElementById('products-grid').innerHTML = list.map(p => `
+    <div class="product-card">
+      <span class="product-emoji">${p.img}</span>
+      <div class="product-name">${p.name}</div>
+      <div class="product-cat">${p.category}</div>
+      <div class="product-footer">
+        <div class="product-price">$${p.price}</div>
+        <div class="product-stock">${p.stock} left</div>
+      </div>
+      <button class="buy-btn" onclick='openModal(${JSON.stringify(p)})'>Add to order</button>
+    </div>`).join('');
+}
+
+function filterCat(cat, btn) {
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  renderProducts(cat ? allProducts.filter(p => p.category === cat) : allProducts);
+}
+
+// ── Modal ──────────────────────────────────────────────────────
+function openModal(p) {
+  selectedProduct = p;
+  document.getElementById('modal-emoji').textContent = p.img;
+  document.getElementById('modal-name').textContent = p.name;
+  document.getElementById('modal-price').textContent = '$' + p.price;
+  document.getElementById('order-qty').value = 1;
+  document.getElementById('order-customer').value = '';
+  document.getElementById('order-modal').classList.add('open');
+}
+function closeModal() { document.getElementById('order-modal').classList.remove('open'); }
+document.getElementById('order-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+
+async function placeOrder() {
+  const qty = parseInt(document.getElementById('order-qty').value);
+  const name = document.getElementById('order-customer').value || 'Anonymous';
+  try {
+    const res = await fetch('/api/orders', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({productId: selectedProduct.id, quantity: qty, customerName: name})
+    });
+    const data = await res.json();
+    if (!res.ok) { toast('Error', data.error, 'error'); return; }
+    closeModal();
+    toast('Order placed', `${data.product} × ${qty} — served by ${data.servedBy.slice(0,14)}`, 'success');
+    loadProducts();
+  } catch { toast('Error', 'Request failed', 'error'); }
+}
+
+// ── Orders ─────────────────────────────────────────────────────
+async function loadOrders() {
+  const orders = await (await fetch('/api/orders')).json();
+  const body = document.getElementById('orders-body');
+  if (!orders.length) {
+    body.innerHTML = '<tr><td colspan="7"><div class="empty"><div class="empty-icon">📭</div><p>No orders yet — go buy something!</p></div></td></tr>';
+    return;
+  }
+  body.innerHTML = orders.map(o => `
+    <tr>
+      <td class="mono">${o.orderId}</td>
+      <td>${o.product}</td>
+      <td>${o.customerName}</td>
+      <td>${o.quantity}</td>
+      <td class="price-val">$${o.total}</td>
+      <td><span class="served-chip">${o.servedBy.slice(0,16)}</span></td>
+      <td style="color:var(--text3);font-size:0.78rem">${new Date(o.timestamp).toLocaleTimeString()}</td>
+    </tr>`).join('');
+}
+
+// ── Stress ─────────────────────────────────────────────────────
+async function triggerStress() {
+  const dur = parseInt(document.getElementById('stress-range').value);
+  const btn = document.getElementById('stress-btn');
+  btn.disabled = true;
+  try {
+    await fetch('/api/stress', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({duration:dur})});
+    document.getElementById('stress-status').innerHTML = `<span class="stress-active"><span class="stress-active-dot"></span> Running ${dur}s</span>`;
+    toast('Stress test started', `CPU spiking for ${dur}s — check CloudWatch!`, 'success');
+    setTimeout(() => {
+      document.getElementById('stress-status').innerHTML = '';
+      btn.disabled = false;
+    }, dur * 1000);
+  } catch {
+    btn.disabled = false;
+    toast('Error', 'Failed to start stress test', 'error');
+  }
+}
+
+// ── Toast ──────────────────────────────────────────────────────
+function toast(title, msg, type = 'success') {
+  const el = document.getElementById('toast');
+  document.getElementById('toast-title').textContent = title;
+  document.getElementById('toast-msg').textContent = msg;
+  el.className = 'show ' + type;
+  setTimeout(() => { el.className = ''; }, 3500);
+}
+
+loadProducts();
+</script>
+</body>
+</html>
